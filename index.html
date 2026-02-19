@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeadQuiz!</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&family=Lilita+One&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red:    #FF3D5A;
+  --orange: #FF8C00;
+  --yellow: #FFD600;
+  --green:  #00C96B;
+  --blue:   #0099FF;
+  --purple: #9B5DE5;
+  --pink:   #FF6EB4;
+  --left:   #FF3D5A;
+  --right:  #0099FF;
+}
+
+body {
+  background: #FFFFFF;
+  min-height: 100vh;
+  font-family: 'Baloo 2', cursive;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 50% 35% at 8% 12%, rgba(255,61,90,0.10) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 40% at 92% 8%,  rgba(0,153,255,0.10) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 35% at 88% 88%, rgba(155,93,229,0.10) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 40% at 12% 88%, rgba(0,201,107,0.10) 0%, transparent 65%),
+    radial-gradient(ellipse 30% 30% at 50% 50%, rgba(255,214,0,0.06) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+}
+
+.confetti-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.dot {
+  position: absolute; border-radius: 50%; opacity: 0.20;
+  animation: float-dot linear infinite;
+}
+@keyframes float-dot {
+  0%  { transform: translateY(110vh) rotate(0deg); }
+  100%{ transform: translateY(-10vh)  rotate(360deg); }
+}
+
+/* ══════════════════════ START SCREEN ══════════════════════ */
+#start-screen {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+  padding: 28px 20px; text-align: center; width: 100%; max-width: 680px;
+}
+
+.logo-emoji { font-size: clamp(2.5rem,7vw,4rem); display: block; animation: bounce-e 1.6s ease-in-out infinite; }
+@keyframes bounce-e { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+.logo {
+  font-family: 'Lilita One', cursive;
+  font-size: clamp(3rem,10vw,5.5rem); letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--red) 0%, var(--orange) 30%, var(--yellow) 55%, var(--green) 75%, var(--blue) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(3px 3px 0 rgba(0,0,0,0.07));
+  animation: wiggle 3s ease-in-out infinite;
+}
+@keyframes wiggle { 0%,100%{transform:rotate(-1deg)} 50%{transform:rotate(1deg)} }
+
+.tagline { font-size: 1rem; font-weight: 700; color: #999; letter-spacing: 2px; text-transform: uppercase; }
+
+.how-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  width: 100%; max-width: 540px;
+}
+.how-card {
+  background: white; border-radius: 18px; padding: 14px 12px;
+  border: 3px solid; display: flex; align-items: center; gap: 10px;
+  box-shadow: 4px 4px 0 rgba(0,0,0,0.06);
+  font-weight: 700; font-size: 0.9rem; color: #333;
+}
+.how-card:nth-child(1){border-color:var(--red);}
+.how-card:nth-child(2){border-color:var(--blue);}
+.how-card:nth-child(3){border-color:var(--green);}
+.how-card:nth-child(4){border-color:var(--purple);}
+.how-icon { font-size: 1.6rem; flex-shrink: 0; }
+
+.cat-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.cat-btn {
+  background: white; border: 3px solid #E0E0E0; border-radius: 50px;
+  padding: 11px 24px; font-family: 'Baloo 2', cursive;
+  font-weight: 800; font-size: 0.95rem; color: #777; cursor: pointer;
+  transition: all 0.2s; box-shadow: 3px 3px 0 rgba(0,0,0,0.06);
+}
+.cat-btn:hover { transform: translateY(-3px); box-shadow: 5px 6px 0 rgba(0,0,0,0.09); }
+.cat-btn.active.num    { border-color:var(--orange); color:var(--orange); background:#FFF7E6; }
+.cat-btn.active.alph   { border-color:var(--blue);   color:var(--blue);   background:#E6F4FF; }
+.cat-btn.active.col    { border-color:var(--pink);   color:var(--pink);   background:#FFF0F8; }
+.cat-btn.active.fam    { border-color:var(--green);  color:var(--green);  background:#EDFFF5; }
+.cat-btn.active.mix    { border-color:var(--purple);  color:var(--purple);  background:#F3EEFF; }
+
+.start-btn {
+  background: linear-gradient(135deg, var(--red), var(--orange));
+  border: none; border-radius: 50px; padding: 17px 58px;
+  font-family: 'Lilita One', cursive; font-size: 1.55rem; color: white; cursor: pointer;
+  box-shadow: 0 6px 0 rgba(180,40,0,0.28), 0 10px 24px rgba(255,61,90,0.3);
+  transition: all 0.15s; letter-spacing: 1px;
+}
+.start-btn:hover  { transform: translateY(-4px); box-shadow: 0 10px 0 rgba(180,40,0,0.28), 0 16px 30px rgba(255,61,90,0.4); }
+.start-btn:active { transform: translateY(2px);  box-shadow: 0 3px 0 rgba(180,40,0,0.28); }
+
+/* ══════════════════════ GAME SCREEN ══════════════════════ */
+#game-screen {
+  display: none; position: relative; z-index: 10;
+  width: 100vw; height: 100vh;
+  flex-direction: column; align-items: center; justify-content: center;
+}
+
+.top-bar {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 12px; padding: 12px 22px;
+}
+.score-pill {
+  background: var(--yellow); border-radius: 50px; padding: 6px 18px;
+  font-family: 'Lilita One', cursive; font-size: 1.15rem; color: #333;
+  border: 3px solid rgba(0,0,0,0.09); box-shadow: 3px 3px 0 rgba(0,0,0,0.08); white-space: nowrap;
+}
+.prog-wrap { flex:1; height:13px; background:#F0F0F0; border-radius:7px; overflow:hidden; border:2px solid #E0E0E0; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--green),var(--blue)); border-radius:7px; transition:width 0.4s ease; }
+.q-pill {
+  background: white; border: 3px solid #E0E0E0; border-radius: 50px;
+  padding: 6px 16px; font-weight: 800; font-size: 0.88rem; color: #999;
+}
+
+/* ── ARENA ── */
+.arena {
+  display: flex; align-items: center; justify-content: center;
+  gap: 16px; width: 100%; max-width: 1080px; padding: 0 14px;
+  margin-top: 8px;
+}
+
+/* OPTION ZONES */
+.option-zone {
+  flex: 0 0 180px; min-height: 320px;
+  border-radius: 30px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px;
+  border: 4px solid; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  position: relative; overflow: hidden; user-select: none;
+}
+.left-zone  { border-color:var(--left);  background:linear-gradient(155deg,#FFF0F3,#FFE5EA); box-shadow:6px 6px 0 rgba(255,61,90,0.13); }
+.right-zone { border-color:var(--right); background:linear-gradient(155deg,#EAF5FF,#D4EDFF); box-shadow:6px 6px 0 rgba(0,153,255,0.13); }
+
+.dir-label { font-weight: 800; font-size: 0.72rem; letter-spacing: 3px; text-transform: uppercase; opacity: 0.45; }
+.dir-arrow { font-size: 2.2rem; }
+.opt-text  { font-family:'Lilita One',cursive; font-size:clamp(2rem,3.8vw,3rem); text-align:center; line-height:1.1; padding:0 10px; }
+.left-zone  .opt-text { color:var(--left); }
+.right-zone .opt-text { color:var(--right); }
+
+.left-zone.dwell  { background:linear-gradient(155deg,#FFD0D8,#FFBAC5)!important; transform:scale(1.05); box-shadow:8px 8px 0 rgba(255,61,90,0.22)!important; }
+.right-zone.dwell { background:linear-gradient(155deg,#B8DEFF,#9DD5FF)!important; transform:scale(1.05); box-shadow:8px 8px 0 rgba(0,153,255,0.22)!important; }
+
+.option-zone.correct { background:linear-gradient(155deg,#C0FFE2,#A0FFD0)!important; border-color:var(--green)!important; box-shadow:0 0 0 6px rgba(0,201,107,0.22)!important; animation:pop-c 0.45s ease; }
+.option-zone.wrong   { background:linear-gradient(155deg,#FFE0E0,#FFC5C5)!important; border-color:var(--red)!important;   animation:shake-w 0.4s ease; }
+
+@keyframes pop-c   { 0%{transform:scale(1)} 50%{transform:scale(1.09)} 100%{transform:scale(1)} }
+@keyframes shake-w { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-12px)} 75%{transform:translateX(12px)} }
+
+/* CENTER COLUMN */
+.center-col {
+  flex: 0 0 auto; display: flex; flex-direction: column;
+  align-items: center; gap: 10px;
+  width: clamp(280px, 36vw, 440px);
+}
+
+/* QUESTION CARD */
+.question-card {
+  background: white; border-radius: 24px; padding: 18px 20px; width: 100%;
+  text-align: center; border: 4px solid #F0F0F0;
+  box-shadow: 0 6px 26px rgba(0,0,0,0.07), 5px 5px 0 rgba(0,0,0,0.04); position: relative;
+}
+.q-badge {
+  position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+  background: linear-gradient(135deg, var(--purple), var(--blue));
+  color: white; font-family: 'Lilita One', cursive;
+  font-size: 0.72rem; letter-spacing: 3px; text-transform: uppercase;
+  padding: 4px 16px; border-radius: 50px; box-shadow: 3px 3px 0 rgba(100,0,200,0.14);
+}
+.q-text {
+  font-family: 'Lilita One', cursive;
+  font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+  color: #222; line-height: 1.3; margin-top: 4px;
+}
+
+/* ── BIG CAMERA ── */
+.camera-wrap {
+  position: relative; width: 100%;
+  border-radius: 24px; overflow: hidden;
+  background: #111; aspect-ratio: 4/3;
+  border: 4px solid #E8E8E8;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.11), 5px 5px 0 rgba(0,0,0,0.05);
+}
+#video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block; }
+
+.cam-overlay { position:absolute; inset:0; pointer-events:none; }
+.cam-line {
+  position:absolute; top:0; bottom:0; left:50%; width:3px;
+  background:rgba(255,255,255,0.3); transform:translateX(-50%);
+}
+.cam-lg {
+  position:absolute; top:0; bottom:0; left:0; width:36%;
+  background:linear-gradient(90deg, rgba(255,61,90,0.48), transparent);
+  opacity:0; transition:opacity 0.18s;
+}
+.cam-rg {
+  position:absolute; top:0; bottom:0; right:0; width:36%;
+  background:linear-gradient(270deg, rgba(0,153,255,0.48), transparent);
+  opacity:0; transition:opacity 0.18s;
+}
+#nose-dot {
+  position:absolute; width:20px; height:20px; border-radius:50%;
+  background:var(--yellow);
+  box-shadow: 0 0 0 4px rgba(255,214,0,0.45), 0 0 18px var(--yellow);
+  transform:translate(-50%,-50%); display:none; z-index:5;
+  transition:left 0.04s, top 0.04s;
+}
+
+/* Dwell progress arc on camera sides */
+.dwell-bar {
+  position:absolute; top:0; width:6px; height:0%; transition:height 0.1s linear;
+  border-radius:0 0 4px 4px;
+}
+.dwell-bar.left-bar  { left:0;  background:var(--left); }
+.dwell-bar.right-bar { right:0; background:var(--right); }
+
+.cam-footer {
+  position:absolute; bottom:0; left:0; right:0;
+  background:linear-gradient(to top, rgba(0,0,0,0.55), transparent);
+  padding:8px 12px 5px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.cam-arr { font-size:1.4rem; opacity:0.4; transition:opacity 0.18s, transform 0.18s; }
+.cam-arr.lit-l { opacity:1; transform:scale(1.5); }
+.cam-arr.lit-r { opacity:1; transform:scale(1.5); }
+.cam-hint { font-size:0.65rem; font-weight:800; letter-spacing:2px; color:rgba(255,255,255,0.7); text-transform:uppercase; }
+
+/* TIMER */
+.timer-wrap { position:relative; width:68px; height:68px; }
+#timer-svg { transform:rotate(-90deg); }
+.t-bg   { fill:none; stroke:#F0F0F0; stroke-width:6; }
+.t-fill { fill:none; stroke-width:6; stroke-linecap:round; stroke-dasharray:188; stroke-dashoffset:0; transition:stroke-dashoffset 0.1s linear, stroke 0.3s; }
+.t-num  { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Lilita One',cursive; font-size:1.45rem; color:#333; }
+
+.no-cam {
+  display:none; background:#FFF3CD; border:3px solid var(--yellow);
+  border-radius:14px; padding:9px 14px;
+  font-size:0.82rem; font-weight:700; color:#8A6000; text-align:center;
+}
+
+/* Audio replay button */
+.audio-btn {
+  display:none;
+  align-items:center; justify-content:center; gap:8px;
+  background: linear-gradient(135deg, #9B5DE5, #0099FF);
+  border:none; border-radius:50px;
+  padding:10px 24px;
+  font-family:'Lilita One',cursive; font-size:1rem; color:white;
+  cursor:pointer; width:100%;
+  box-shadow:0 4px 0 rgba(80,0,160,0.25), 0 6px 16px rgba(155,93,229,0.3);
+  transition:all 0.15s; letter-spacing:1px;
+  animation: btn-appear 0.3s cubic-bezier(.2,.8,.3,1.4);
+}
+.audio-btn:hover  { transform:translateY(-3px); box-shadow:0 7px 0 rgba(80,0,160,0.25), 0 10px 20px rgba(155,93,229,0.4); }
+.audio-btn:active { transform:translateY(1px);  box-shadow:0 2px 0 rgba(80,0,160,0.25); }
+.audio-btn.playing { background:linear-gradient(135deg,#FF8C00,#FFD600); color:#1a0f00; }
+.audio-btn.played-all { background:linear-gradient(135deg,#aaa,#ccc); cursor:default; box-shadow:none; }
+@keyframes btn-appear { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+
+/* Color swatch inside option zones */
+.color-swatch {
+  width:70px; height:70px; border-radius:50%;
+  border:4px solid rgba(0,0,0,0.12);
+  box-shadow:0 4px 16px rgba(0,0,0,0.15);
+  flex-shrink:0;
+}
+
+/* Option zone emoji display for colors/family */
+.opt-emoji { font-size:3rem; line-height:1; }
+
+/* ══════════════════════ FEEDBACK ══════════════════════ */
+#fb-overlay {
+  position:fixed; inset:0; z-index:200;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  pointer-events:none; opacity:0; transition:opacity 0.2s;
+  gap: 8px;
+}
+#fb-overlay.show { opacity:1; }
+#fb-overlay.show-correct { background: rgba(0,201,107,0.22); }
+#fb-overlay.show-wrong   { background: rgba(255,61,90,0.18); }
+.fb-e {
+  font-size: clamp(7rem, 18vw, 12rem); line-height:1;
+  animation: fb-pop 0.5s cubic-bezier(.2,.8,.3,1.4);
+  filter: drop-shadow(0 6px 20px rgba(0,0,0,0.2));
+}
+.fb-t {
+  font-family:'Lilita One',cursive;
+  font-size: clamp(2.8rem, 7vw, 5rem);
+  animation: fb-pop 0.5s cubic-bezier(.2,.8,.3,1.4) 0.07s both;
+  text-shadow: 0 4px 14px rgba(0,0,0,0.12);
+  letter-spacing: 2px;
+}
+.fb-sub {
+  font-family:'Baloo 2',cursive; font-weight:800;
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  color: rgba(0,0,0,0.45);
+  animation: fb-pop 0.4s cubic-bezier(.2,.8,.3,1.4) 0.14s both;
+}
+@keyframes fb-pop {
+  0%  { transform:scale(0.1) rotate(-6deg); opacity:0; }
+  55% { transform:scale(1.25) rotate(2deg); }
+  80% { transform:scale(0.94) rotate(-1deg); }
+  100%{ transform:scale(1) rotate(0deg); opacity:1; }
+}
+
+/* ══════════════════════ STREAK ══════════════════════ */
+#streak {
+  position:fixed; top:16px; right:16px; z-index:150;
+  background:linear-gradient(135deg,var(--orange),var(--yellow));
+  border-radius:50px; padding:9px 20px;
+  font-family:'Lilita One',cursive; font-size:1.15rem; color:#1a0f00;
+  display:none; box-shadow:4px 4px 0 rgba(200,100,0,0.22);
+  animation:streak-pop 0.3s cubic-bezier(.36,.07,.19,.97);
+}
+@keyframes streak-pop { 0%{transform:scale(0)} 70%{transform:scale(1.15)} 100%{transform:scale(1)} }
+
+/* ══════════════════════ PARTICLES ══════════════════════ */
+.particle {
+  position:fixed; pointer-events:none; z-index:300;
+  font-size:1.6rem; animation:pfly 1.1s ease-out forwards;
+}
+@keyframes pfly { 0%{opacity:1;transform:translateY(0) scale(1) rotate(0deg)} 100%{opacity:0;transform:translateY(-150px) scale(1.7) rotate(200deg)} }
+
+/* ══════════════════════ RESULT ══════════════════════ */
+#result-screen {
+  display:none; position:relative; z-index:10;
+  flex-direction:column; align-items:center; gap:20px;
+  text-align:center; padding:40px 24px;
+}
+.res-emoji { font-size:6rem; animation:fb-pop 0.5s ease; }
+.res-title { font-family:'Lilita One',cursive; font-size:clamp(2rem,7vw,4rem); color:#222; }
+.res-stars { font-size:3.5rem; letter-spacing:6px; animation:fb-pop 0.5s ease 0.2s both; }
+.res-score { font-family:'Lilita One',cursive; font-size:clamp(4rem,12vw,7rem); line-height:1; color:var(--purple); }
+.res-sub   { font-size:1.1rem; font-weight:700; color:#888; }
+.replay-btn {
+  background:linear-gradient(135deg,var(--green),#00E685);
+  border:none; border-radius:50px; padding:15px 50px;
+  font-family:'Lilita One',cursive; font-size:1.45rem; color:white; cursor:pointer;
+  box-shadow:0 6px 0 rgba(0,130,55,0.3), 0 10px 22px rgba(0,201,107,0.3);
+  transition:all 0.15s;
+}
+.replay-btn:hover  { transform:translateY(-4px); box-shadow:0 10px 0 rgba(0,130,55,0.3), 0 16px 28px rgba(0,201,107,0.4); }
+.replay-btn:active { transform:translateY(2px);  box-shadow:0 3px 0 rgba(0,130,55,0.3); }
+
+/* Responsive */
+@media (max-width:720px) {
+  .option-zone { flex:0 0 100px; min-height:250px; }
+  .opt-text    { font-size:1.6rem!important; }
+  .dir-arrow   { font-size:1.7rem; }
+  .center-col  { width:clamp(200px,50vw,300px); }
+  .arena       { gap:8px; }
+}
+</style>
+</head>
+<body>
+
+<div class="confetti-bg" id="confetti-bg"></div>
+
+<!-- ══ START SCREEN ══ -->
+<div id="start-screen">
+  <div>
+    <span class="logo-emoji">🧠</span>
+    <div class="logo">HeadQuiz!</div>
+  </div>
+  <div class="tagline">Tilt your head · Pick the right answer</div>
+
+  <div class="how-grid">
+    <div class="how-card"><span class="how-icon">📷</span>Allow the camera</div>
+    <div class="how-card"><span class="how-icon">❓</span>Read the question</div>
+    <div class="how-card"><span class="how-icon">⬅️</span>Tilt LEFT = Left answer</div>
+    <div class="how-card"><span class="how-icon">➡️</span>Tilt RIGHT = Right answer</div>
+  </div>
+
+  <div>
+    <div style="font-family:'Lilita One',cursive;color:#bbb;font-size:0.82rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;">Choose Category</div>
+    <div class="cat-row">
+      <button class="cat-btn num active" onclick="pickCat('numbers',this)">🔢 Numbers</button>
+      <button class="cat-btn alph"       onclick="pickCat('alphabet',this)">🔤 Alphabet</button>
+      <button class="cat-btn col"        onclick="pickCat('colors',this)">🎨 Colors</button>
+      <button class="cat-btn fam"        onclick="pickCat('family',this)">👨‍👩‍👧 Family</button>
+      <button class="cat-btn mix"        onclick="pickCat('mixed',this)">🎲 Mixed</button>
+    </div>
+  </div>
+
+  <button class="start-btn" onclick="startGame()">🚀 Play Now!</button>
+</div>
+
+<!-- ══ GAME SCREEN ══ -->
+<div id="game-screen">
+  <div class="top-bar">
+    <div class="score-pill">⭐ <span id="score-disp">0</span></div>
+    <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="q-pill"><span id="q-now">1</span> / <span id="q-max">10</span></div>
+  </div>
+
+  <div class="arena">
+    <!-- LEFT -->
+    <div class="option-zone left-zone" id="lz" onclick="touchAns('left')">
+      <div class="dir-arrow">⬅️</div>
+      <div class="dir-label">Left</div>
+      <div class="opt-text" id="opt-l">A</div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center-col">
+      <div class="question-card">
+        <div class="q-badge">Question</div>
+        <div class="q-text" id="q-text">...</div>
+      </div>
+
+      <!-- BIG CAMERA -->
+      <div class="camera-wrap" id="cam-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="cam-overlay">
+          <div class="cam-line"></div>
+          <div class="cam-lg" id="cam-lg"></div>
+          <div class="cam-rg" id="cam-rg"></div>
+          <div id="nose-dot"></div>
+          <div class="dwell-bar left-bar"  id="dwell-l"></div>
+          <div class="dwell-bar right-bar" id="dwell-r"></div>
+        </div>
+        <div class="cam-footer">
+          <span class="cam-arr" id="arr-l">⬅️</span>
+          <span class="cam-hint">Move your head!</span>
+          <span class="cam-arr" id="arr-r">➡️</span>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="timer-wrap">
+          <svg id="timer-svg" width="68" height="68" viewBox="0 0 68 68">
+            <circle class="t-bg"   cx="34" cy="34" r="30"/>
+            <circle class="t-fill" id="t-ring" cx="34" cy="34" r="30"/>
+          </svg>
+          <div class="t-num" id="t-num">7</div>
+        </div>
+        <div class="no-cam" id="no-cam">📵 No camera — tap the zones!</div>
+      </div>
+      <button class="audio-btn" id="audio-btn" onclick="replayAudio()">
+        🔊 <span id="audio-btn-label">Hear it again</span> <span id="audio-plays-left" style="font-size:0.8rem;opacity:0.75;">(×3)</span>
+      </button>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="option-zone right-zone" id="rz" onclick="touchAns('right')">
+      <div class="dir-arrow">➡️</div>
+      <div class="dir-label">Right</div>
+      <div class="opt-text" id="opt-r">B</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESULT SCREEN ══ -->
+<div id="result-screen">
+  <div class="res-emoji" id="res-emoji">🎉</div>
+  <div class="res-title" id="res-title">Amazing!</div>
+  <div class="res-stars" id="res-stars">⭐⭐⭐</div>
+  <div class="res-score"><span id="res-s">0</span>/<span id="res-t">10</span></div>
+  <div class="res-sub"   id="res-sub">Great job!</div>
+  <button class="replay-btn" onclick="location.reload()">🔄 Play Again</button>
+</div>
+
+<!-- Feedback -->
+<div id="fb-overlay">
+  <div class="fb-e" id="fb-e">✅</div>
+  <div class="fb-t" id="fb-t">Correct!</div>
+  <div class="fb-sub" id="fb-sub"></div>
+</div>
+
+<!-- Streak -->
+<div id="streak"></div>
+
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"       crossorigin="anonymous"></script>
+
+<script>
+// ── CONFETTI DOTS ──────────────────────────────────────────────────
+const COLORS=['#FF3D5A','#FF8C00','#FFD600','#00C96B','#0099FF','#9B5DE5','#FF6EB4'];
+for(let i=0;i<32;i++){
+  const d=document.createElement('div'); d.className='dot';
+  const s=7+Math.random()*26;
+  d.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;bottom:${-10+Math.random()*-10}%;background:${COLORS[i%COLORS.length]};animation-duration:${9+Math.random()*13}s;animation-delay:${Math.random()*-22}s;`;
+  document.getElementById('confetti-bg').appendChild(d);
+}
+
+// ── QUESTIONS ──────────────────────────────────────────────────────
+const NUMS = [
+  // Format: question shown in center, left option, right option, correct ('a'=left, 'b'=right)
+  // Numbers: show word, pick the number digit
+  {q:'eighteen',   a:'18',  b:'8',   c:'a'},
+  {q:'five',        a:'5',   b:'15',  c:'a'},
+  {q:'twelve',      a:'21',  b:'12',  c:'b'},
+  {q:'twenty',      a:'20',  b:'2',   c:'a'},
+  {q:'seven',       a:'17',  b:'7',   c:'b'},
+  {q:'eleven',      a:'11',  b:'1',   c:'a'},
+  {q:'thirteen',    a:'30',  b:'13',  c:'b'},
+  {q:'three',       a:'3',   b:'13',  c:'a'},
+  {q:'sixteen',     a:'60',  b:'16',  c:'b'},
+  {q:'nine',        a:'9',   b:'19',  c:'a'},
+  {q:'fifteen',     a:'15',  b:'50',  c:'a'},
+  {q:'two',         a:'20',  b:'2',   c:'b'},
+  {q:'fourteen',    a:'14',  b:'4',   c:'a'},
+  {q:'seventeen',   a:'7',   b:'17',  c:'b'},
+  {q:'nineteen',    a:'19',  b:'9',   c:'a'},
+  {q:'one',         a:'1',   b:'10',  c:'a'},
+  {q:'four',        a:'14',  b:'4',   c:'b'},
+  {q:'six',         a:'6',   b:'16',  c:'a'},
+  {q:'eight',       a:'18',  b:'8',   c:'b'},
+  {q:'ten',         a:'10',  b:'100', c:'a'},
+];
+
+// ALPHA questions now use speech synthesis — 'audio' field = text to speak
+// q is just display label, audio = what gets spoken aloud
+const ALPHA = [
+  {q:'🔊 Listen! Which letter?', audio:'ay',      a:'A',  b:'E',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'bee',     a:'D',  b:'B',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'see',     a:'C',  b:'G',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'dee',     a:'T',  b:'D',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'eee',     a:'E',  b:'I',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'ef',      a:'V',  b:'F',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'jee',     a:'J',  b:'G',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'aitch',   a:'H',  b:'N',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'eye',     a:'Y',  b:'I',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'jay',     a:'G',  b:'J',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'kay',     a:'K',  b:'Q',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'el',      a:'L',  b:'R',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'em',      a:'N',  b:'M',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'en',      a:'N',  b:'M',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'oh',      a:'O',  b:'U',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'pee',     a:'B',  b:'P',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'cue',     a:'K',  b:'Q',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'ar',      a:'R',  b:'W',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'es',      a:'S',  b:'Z',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'tee',     a:'T',  b:'D',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'you',     a:'O',  b:'U',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'vee',     a:'V',  b:'F',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'double you', a:'W', b:'Y', c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'ex',      a:'X',  b:'Z',  c:'a'},
+  {q:'🔊 Listen! Which letter?', audio:'why',     a:'W',  b:'Y',  c:'b'},
+  {q:'🔊 Listen! Which letter?', audio:'zed',     a:'S',  b:'Z',  c:'b'},
+];
+
+// COLORS: show the color word, pick the matching colored swatch (we show emoji circles)
+const COLORS_Q = [
+  {q:'red',    a:'🔴',  b:'🔵',  c:'a'},
+  {q:'blue',   a:'🟡',  b:'🔵',  c:'b'},
+  {q:'yellow', a:'🟡',  b:'🟢',  c:'a'},
+  {q:'green',  a:'🟠',  b:'🟢',  c:'b'},
+  {q:'orange', a:'🟠',  b:'🔴',  c:'a'},
+  {q:'purple', a:'🟣',  b:'🔵',  c:'a'},
+  {q:'pink',   a:'🔴',  b:'🩷',  c:'b'},
+  {q:'brown',  a:'🟤',  b:'🟠',  c:'a'},
+  {q:'black',  a:'⬛',  b:'⬜',  c:'a'},
+  {q:'white',  a:'⬛',  b:'⬜',  c:'b'},
+  {q:'gray',   a:'🩶',  b:'🟤',  c:'a'},
+  {q:'red',    a:'🟢',  b:'🔴',  c:'b'},
+  {q:'blue',   a:'🔵',  b:'🟡',  c:'a'},
+  {q:'yellow', a:'🔵',  b:'🟡',  c:'b'},
+  {q:'green',  a:'🟢',  b:'🔴',  c:'a'},
+];
+
+// FAMILY: show the word, pick the right emoji
+const FAMILY_Q = [
+  {q:'mother',         a:'👩',  b:'👨',  c:'a'},
+  {q:'father',         a:'👩',  b:'👨',  c:'b'},
+  {q:'brother',        a:'👧',  b:'👦',  c:'b'},
+  {q:'sister',         a:'👧',  b:'👦',  c:'a'},
+  {q:'grandmother',    a:'👵',  b:'👴',  c:'a'},
+  {q:'grandfather',    a:'👵',  b:'👴',  c:'b'},
+  {q:'baby',           a:'👶',  b:'🧒',  c:'a'},
+  {q:'son',            a:'👦',  b:'👧',  c:'a'},
+  {q:'daughter',       a:'👦',  b:'👧',  c:'b'},
+  {q:'uncle',          a:'👩',  b:'👨',  c:'b'},
+  {q:'aunt',           a:'👩',  b:'👨',  c:'a'},
+  {q:'parents',        a:'👨‍👩‍👦',  b:'👫',  c:'a'},
+  {q:'twins',          a:'👯',  b:'👫',  c:'a'},
+  {q:'cousin (girl)',  a:'👦',  b:'👧',  c:'b'},
+  {q:'cousin (boy)',   a:'👦',  b:'👧',  c:'a'},
+];
+
+// ── STATE ──────────────────────────────────────────────────────────
+let category='numbers', qs=[], qIdx=0, score=0, streak=0, answered=false;
+let timerInterval=null, timerVal=7;
+const TMAX=7, CIRC=188;
+let camOk=false;
+let dwellTimer=null, dwellSide=null, dwellStart=null, barAnimId=null;
+let fbHideTimeout=null;
+let nextQTimeout=null;
+const DWELL_MS=3000;
+let centerFrames=0;
+const CENTER_GRACE=6;
+// Audio state
+let audioPlaysLeft=0;
+let currentAudioText='';
+let speechSynth=window.speechSynthesis;
+
+function pickCat(c,btn){
+  category=c;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function shuffle(a){return[...a].sort(()=>Math.random()-0.5);}
+
+function startGame(){
+  let pool;
+  if(category==='numbers')       pool=NUMS;
+  else if(category==='alphabet') pool=ALPHA;
+  else if(category==='colors')   pool=COLORS_Q;
+  else if(category==='family')   pool=FAMILY_Q;
+  else pool=shuffle([...NUMS,...ALPHA,...COLORS_Q,...FAMILY_Q]);
+  qs=shuffle(pool).slice(0,10); qIdx=0; score=0; streak=0;
+  document.getElementById('start-screen').style.display='none';
+  document.getElementById('game-screen').style.display='flex';
+  document.getElementById('q-max').textContent=qs.length;
+  initCamera(); loadQ();
+}
+
+function loadQ(){
+  if(qIdx>=qs.length){showResult();return;}
+
+  // Clear ALL pending timers/overlays before loading new question
+  clearInterval(timerInterval);
+  clearTimeout(dwellTimer);
+  clearInterval(barAnimId);
+  clearTimeout(fbHideTimeout);
+  clearTimeout(nextQTimeout);
+  document.getElementById('fb-overlay').classList.remove('show');
+
+  answered=false;
+  dwellSide=null; dwellStart=null; centerFrames=0;
+
+  const q=qs[qIdx];
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('opt-l').textContent=q.a;
+  document.getElementById('opt-r').textContent=q.b;
+  document.getElementById('q-now').textContent=qIdx+1;
+  document.getElementById('prog-fill').style.width=(qIdx/qs.length*100)+'%';
+  document.getElementById('lz').className='option-zone left-zone';
+  document.getElementById('rz').className='option-zone right-zone';
+  document.getElementById('cam-lg').style.opacity=0;
+  document.getElementById('cam-rg').style.opacity=0;
+  document.getElementById('dwell-l').style.height='0%';
+  document.getElementById('dwell-r').style.height='0%';
+
+  // Handle audio for alphabet questions
+  const hasAudio = !!q.audio;
+  const audioBtn=document.getElementById('audio-btn');
+  if(hasAudio){
+    audioPlaysLeft=3;
+    currentAudioText=q.audio;
+    audioBtn.style.display='flex';
+    audioBtn.className='audio-btn';
+    updateAudioBtn();
+    // Auto-play 3 times with short delay between each
+    autoPlayAudio(q.audio, 3);
+  } else {
+    audioPlaysLeft=0; currentAudioText='';
+    audioBtn.style.display='none';
+    if(speechSynth) speechSynth.cancel();
+  }
+
+  startTimer();
+}
+
+// Play audio n times automatically
+function autoPlayAudio(text, times){
+  if(times<=0 || !speechSynth) return;
+  speechSynth.cancel();
+  let count=0;
+  function playOnce(){
+    if(count>=times || answered) return;
+    const utt=new SpeechSynthesisUtterance(text);
+    utt.rate=0.82; utt.pitch=1.05; utt.lang='en-US';
+    utt.onend=()=>{ count++; if(count<times && !answered) setTimeout(playOnce,500); };
+    speechSynth.speak(utt);
+  }
+  playOnce();
+}
+
+function replayAudio(){
+  if(audioPlaysLeft<=0 || !currentAudioText) return;
+  audioPlaysLeft--;
+  updateAudioBtn();
+  speechSynth.cancel();
+  const utt=new SpeechSynthesisUtterance(currentAudioText);
+  utt.rate=0.82; utt.pitch=1.05; utt.lang='en-US';
+  const btn=document.getElementById('audio-btn');
+  btn.classList.add('playing');
+  utt.onend=()=>{ btn.classList.remove('playing'); if(audioPlaysLeft<=0) btn.classList.add('played-all'); };
+  speechSynth.speak(utt);
+}
+
+function updateAudioBtn(){
+  const btn=document.getElementById('audio-btn');
+  const lbl=document.getElementById('audio-plays-left');
+  lbl.textContent=audioPlaysLeft>0?`(×${audioPlaysLeft})`:'';
+  if(audioPlaysLeft<=0){
+    btn.classList.add('played-all');
+    document.getElementById('audio-btn-label').textContent='No more replays';
+  } else {
+    btn.classList.remove('played-all');
+    document.getElementById('audio-btn-label').textContent='Hear it again';
+  }
+}
+
+// ── TIMER ──────────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(timerInterval); timerVal=TMAX; updateTimer();
+  timerInterval=setInterval(()=>{
+    timerVal-=0.1;
+    if(timerVal<=0){timerVal=0;clearInterval(timerInterval);if(!answered)timeOut();}
+    updateTimer();
+  },100);
+}
+function updateTimer(){
+  const p=timerVal/TMAX, ring=document.getElementById('t-ring');
+  ring.style.strokeDashoffset=CIRC*(1-p);
+  ring.style.stroke=p>0.5?'#00C96B':p>0.25?'#FFD600':'#FF3D5A';
+  document.getElementById('t-num').textContent=Math.ceil(timerVal);
+}
+function timeOut(){
+  const q=qs[qIdx];
+  answered=true;
+  if(speechSynth) speechSynth.cancel();
+  clearInterval(timerInterval);
+  clearTimeout(dwellTimer);
+  clearInterval(barAnimId);
+  document.getElementById('dwell-l').style.height='0%';
+  document.getElementById('dwell-r').style.height='0%';
+  document.getElementById(q.c==='a'?'lz':'rz').classList.add('correct');
+  streak=0; hideStreak();
+  flash(false,'⏰ Time Out!');
+  nextQTimeout=setTimeout(()=>{
+    document.getElementById('fb-overlay').classList.remove('show');
+    qIdx++; loadQ();
+  },2000);
+}
+
+// ── ANSWER ─────────────────────────────────────────────────────────
+function answer(side){
+  if(answered)return;
+  answered=true;
+  if(speechSynth) speechSynth.cancel();
+  clearInterval(timerInterval);
+  clearTimeout(dwellTimer);
+  clearInterval(barAnimId);
+  document.getElementById('dwell-l').style.height='0%';
+  document.getElementById('dwell-r').style.height='0%';
+
+  const q=qs[qIdx];
+  const ok=(side==='left'&&q.c==='a')||(side==='right'&&q.c==='b');
+
+  if(ok){
+    score++; streak++;
+    document.getElementById(side==='left'?'lz':'rz').classList.add('correct');
+    if(streak>=3)showStreak(streak);
+    flash(true,streak>=3?`🔥 ${streak} in a row!`:'Correct!');
+    spawnParticles();
+  } else {
+    streak=0; hideStreak();
+    document.getElementById(side==='left'?'lz':'rz').classList.add('wrong');
+    setTimeout(()=>document.getElementById(q.c==='a'?'lz':'rz').classList.add('correct'),300);
+    flash(false,'Oops! 😬');
+  }
+  document.getElementById('score-disp').textContent=score;
+
+  nextQTimeout=setTimeout(()=>{
+    document.getElementById('fb-overlay').classList.remove('show');
+    qIdx++; loadQ();
+  },2000);
+}
+
+function touchAns(side){answer(side);}
+
+// ── FEEDBACK ───────────────────────────────────────────────────────
+const OK_E=['🎉','🌟','🥳','💯','🔥','🎊','✨'];
+const BAD_E=['❌','😬','😅','🤔','💀'];
+const OK_SUBS=['Amazing!','Keep it up!','You got it!','Brilliant!','Nice one!','Way to go!'];
+const BAD_SUBS=['Try again!','Almost!','Not quite!','Keep going!'];
+function flash(ok,msg,sub){
+  clearTimeout(fbHideTimeout);
+  const ov=document.getElementById('fb-overlay');
+  ov.className=''; // reset classes
+  void ov.offsetWidth; // reflow to restart animations
+  document.getElementById('fb-e').textContent=ok?OK_E[score%OK_E.length]:BAD_E[Math.floor(Math.random()*BAD_E.length)];
+  document.getElementById('fb-t').textContent=msg;
+  document.getElementById('fb-t').style.color=ok?'#00C96B':'#FF3D5A';
+  document.getElementById('fb-sub').textContent=sub||(ok?OK_SUBS[Math.floor(Math.random()*OK_SUBS.length)]:BAD_SUBS[Math.floor(Math.random()*BAD_SUBS.length)]);
+  ov.classList.add('show', ok?'show-correct':'show-wrong');
+  fbHideTimeout=setTimeout(()=>{
+    ov.classList.remove('show','show-correct','show-wrong');
+  },2500);
+}
+function showStreak(n){const s=document.getElementById('streak');s.textContent=`🔥 ×${n} Streak!`;s.style.display='block';s.style.animation='none';void s.offsetWidth;s.style.animation='streak-pop 0.3s cubic-bezier(.36,.07,.19,.97)';}
+function hideStreak(){document.getElementById('streak').style.display='none';}
+
+// ── PARTICLES ──────────────────────────────────────────────────────
+function spawnParticles(){
+  const ic=['⭐','✨','💫','🌟','🎉','🎊','❤️','💥','🎈','🏆','🥳','🎀'];
+  // Big emoji burst from center
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div');
+    p.style.cssText=`position:fixed;z-index:300;pointer-events:none;font-size:${1.4+Math.random()*1.6}rem;left:50%;top:50%;animation:none;`;
+    p.textContent=ic[Math.floor(Math.random()*ic.length)];
+    const angle=Math.random()*360;
+    const dist=120+Math.random()*220;
+    const dx=Math.cos(angle*Math.PI/180)*dist;
+    const dy=Math.sin(angle*Math.PI/180)*dist;
+    const dur=700+Math.random()*600;
+    const delay=Math.random()*200;
+    document.body.appendChild(p);
+    const start=performance.now()+delay;
+    function animP(now){
+      if(now<start){requestAnimationFrame(animP);return;}
+      const t=Math.min((now-start)/dur,1);
+      const ease=1-Math.pow(1-t,3);
+      const x=dx*ease; const y=dy*ease - 80*t*t;
+      p.style.transform=`translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${1.2-t*0.5}) rotate(${t*360}deg)`;
+      p.style.opacity=t<0.7?1:1-(t-0.7)/0.3;
+      if(t<1)requestAnimationFrame(animP); else p.remove();
+    }
+    requestAnimationFrame(animP);
+  }
+  // Colored confetti strips from top
+  const confColors=['#FF3D5A','#FF8C00','#FFD600','#00C96B','#0099FF','#9B5DE5','#FF6EB4'];
+  for(let i=0;i<30;i++){
+    const c=document.createElement('div');
+    const w=6+Math.random()*8, h=14+Math.random()*10;
+    const color=confColors[Math.floor(Math.random()*confColors.length)];
+    c.style.cssText=`position:fixed;z-index:299;pointer-events:none;width:${w}px;height:${h}px;background:${color};border-radius:2px;left:${10+Math.random()*80}vw;top:-20px;opacity:1;`;
+    document.body.appendChild(c);
+    const vx=(Math.random()-0.5)*3, vy=4+Math.random()*6, spin=Math.random()*10-5;
+    let y=0,x=0,rot=0,op=1;
+    const fall=setInterval(()=>{
+      y+=vy; x+=vx; rot+=spin; op-=0.012;
+      c.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg)`;
+      c.style.opacity=Math.max(0,op);
+      if(op<=0||y>window.innerHeight+50){clearInterval(fall);c.remove();}
+    },16);
+  }
+}
+
+// ── RESULT ─────────────────────────────────────────────────────────
+function showResult(){
+  clearInterval(timerInterval);
+  clearTimeout(dwellTimer);
+  clearInterval(barAnimId);
+  clearTimeout(fbHideTimeout);
+  clearTimeout(nextQTimeout);
+  document.getElementById('fb-overlay').classList.remove('show');
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('result-screen').style.display='flex';
+  const total=qs.length, pct=score/total;
+  document.getElementById('res-s').textContent=score;
+  document.getElementById('res-t').textContent=total;
+  const [emoji,title,stars,sub]=
+    pct>=0.9?['🏆','SUPERSTAR!','⭐⭐⭐','Absolutely incredible! You nailed it!']:
+    pct>=0.7?['🎉','Great Job!','⭐⭐','You did really well! Keep it up!']:
+    pct>=0.5?['👍','Good Effort!','⭐','Nice work! Practice more and improve!']:
+    ['💪','Keep Trying!','🔄','You can do it! Try again!'];
+  document.getElementById('res-emoji').textContent=emoji;
+  document.getElementById('res-title').textContent=title;
+  document.getElementById('res-stars').textContent=stars;
+  document.getElementById('res-sub').textContent=sub;
+}
+
+// ── CAMERA ─────────────────────────────────────────────────────────
+function initCamera(){
+  document.getElementById('lz').addEventListener('click',()=>answer('left'));
+  document.getElementById('rz').addEventListener('click',()=>answer('right'));
+
+  if(!navigator.mediaDevices?.getUserMedia){noCam();return;}
+
+  navigator.mediaDevices.getUserMedia({video:{width:480,height:360,facingMode:'user'}})
+    .then(stream=>{
+      const v=document.getElementById('video');
+      v.srcObject=stream; camOk=true;
+      const fm=new FaceMesh({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${f}`});
+      fm.setOptions({maxNumFaces:1,refineLandmarks:false,minDetectionConfidence:0.6,minTrackingConfidence:0.6});
+      fm.onResults(onResults);
+      new Camera(v,{onFrame:async()=>{await fm.send({image:v});},width:480,height:360}).start();
+    })
+    .catch(noCam);
+}
+function noCam(){document.getElementById('no-cam').style.display='block';}
+
+function onResults(res){
+  if(!res.multiFaceLandmarks?.length)return;
+  const lm=res.multiFaceLandmarks[0];
+  const nose=lm[1],le=lm[234],re=lm[454];
+  const fc=(le.x+re.x)/2, fw=Math.abs(le.x-re.x);
+  const offset=(nose.x-fc)/fw;
+
+  // Nose dot on camera preview
+  const cw=document.getElementById('cam-wrap');
+  const nd=document.getElementById('nose-dot');
+  nd.style.display='block';
+  nd.style.left=((1-nose.x)*cw.offsetWidth)+'px';
+  nd.style.top=(nose.y*cw.offsetHeight)+'px';
+
+  const THRESH=0.15;
+  let dir='center';
+  // Camera is mirrored (CSS scaleX(-1)), so nose moving right in real life
+  // appears on the LEFT side of the raw landmark coords → flip the mapping
+  if(offset>THRESH)       dir='left';
+  else if(offset<-THRESH) dir='right';
+
+  // Update visual arrows & camera glows
+  document.getElementById('arr-l').className='cam-arr'+(dir==='left'?' lit-l':'');
+  document.getElementById('arr-r').className='cam-arr'+(dir==='right'?' lit-r':'');
+  document.getElementById('cam-lg').style.opacity=dir==='left'?1:0;
+  document.getElementById('cam-rg').style.opacity=dir==='right'?1:0;
+
+  if(answered) return; // don't process dwell if already answered
+
+  // Zone highlight (only show dwell class on active side)
+  document.getElementById('lz').classList.toggle('dwell', dir==='left');
+  document.getElementById('rz').classList.toggle('dwell', dir==='right');
+
+  // ── DWELL LOGIC with grace period ──
+  if(dir==='center'){
+    // Only reset if center persists for CENTER_GRACE consecutive frames
+    centerFrames++;
+    if(centerFrames>=CENTER_GRACE && dwellSide!==null){
+      clearTimeout(dwellTimer);
+      clearInterval(barAnimId);
+      dwellSide=null; dwellStart=null;
+      document.getElementById('dwell-l').style.height='0%';
+      document.getElementById('dwell-r').style.height='0%';
+    }
+    return;
+  }
+
+  // Reset center frame counter as soon as we detect a real side
+  centerFrames=0;
+
+  if(dir!==dwellSide){
+    // Switched to a new side — restart dwell
+    clearTimeout(dwellTimer);
+    clearInterval(barAnimId);
+    dwellSide=dir;
+    dwellStart=Date.now();
+
+    const barId  = dir==='left'?'dwell-l':'dwell-r';
+    const othBar = dir==='left'?'dwell-r':'dwell-l';
+    document.getElementById(othBar).style.height='0%';
+
+    barAnimId=setInterval(()=>{
+      if(!dwellStart || dwellSide!==dir){ clearInterval(barAnimId); return; }
+      const prog=Math.min((Date.now()-dwellStart)/DWELL_MS*100,100);
+      document.getElementById(barId).style.height=prog+'%';
+      if(prog>=100) clearInterval(barAnimId);
+    },30);
+
+    dwellTimer=setTimeout(()=>{
+      if(!answered && dwellSide===dir) answer(dir);
+    },DWELL_MS);
+  }
+  // If dir===dwellSide: still holding same side, bar continues animating — do nothing
+}
+</script>
+</body>
+</html>
